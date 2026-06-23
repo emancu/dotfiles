@@ -69,3 +69,91 @@ __update_ctags(){
 
   mv "$dir/$$.tags" "$dir/tags"
 };
+
+# Go to Fresha
+#
+f() {
+  local base="$HOME/Code/fresha"
+  local name="${1//_/-}"
+
+  # exact match wins immediately
+  for d in "$base/app-$name" "$base/$name"; do
+    [[ -d "$d" ]] && { cd "$d" && return; }
+  done
+
+  # fuzzy: rank candidates by .git/index mtime (fallback to dir mtime)
+  local match
+  match=$(
+    for d in "$base"/*"$name"*/; do
+      [[ -d "$d" ]] || continue
+      local probe="$d.git/index"
+      [[ -f "$probe" ]] || probe="$d"
+      printf '%s\t%s\n' "$(stat -f %m "$probe")" "$d"
+    done | sort -rn | head -n1 | cut -f2-
+  )
+
+  if [[ -n "$match" ]]; then
+    cd "$match"
+  else
+    echo "gf: no directory matching '$1' in $base" >&2
+    return 1
+  fi
+}
+
+
+
+## Create new ClaudeCode project
+ncl(){
+  newprj="$HOME/Code/claude-projects/$1"
+  echo "Creating new project '$newprj'.."
+
+  mkdir "$newprj"
+
+  if [ $? -ne 0 ]; then
+    echo "Something went wrong"
+
+    return 1
+  fi
+
+  cp "$HOME/Code/claude-projects/.setup" "$newprj/."
+
+  cd "$newprj"
+  git init .
+
+  __split_iterm "$newprj" "claude --permission-mode acceptEdits"
+};
+
+tcl(){
+  newprj="/tmp/claude-projects/$1"
+  echo "Creating new TEMP project '$newprj'.."
+
+  mkdir -p "$newprj"
+
+  if [ $? -ne 0 ]; then
+    echo "Something went wrong"
+
+    return 1
+  fi
+
+  cd "$newprj"
+  claude --permission-mode acceptEdits
+};
+
+# First set the pwd, then the command to run
+__split_iterm() {
+  local dir="${1:-$(pwd)}"
+  local cmd="${2:-}"
+
+  if [ -n "$cmd" ]; then
+    local full_cmd="cd '${dir}' && ${cmd}"
+  else
+    local full_cmd="cd '${dir}'"
+  fi
+
+  osascript -e 'tell application "iTerm2"' \
+            -e 'tell current session of current window' \
+            -e 'set newSession to (split vertically with default profile)' \
+            -e "tell newSession to write text \"${full_cmd}\"" \
+            -e 'end tell' \
+            -e 'end tell'
+}
