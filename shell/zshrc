@@ -1,28 +1,27 @@
 # Enable profiling for zsh
 # Then, run `zprof` to see a report
-#zmodload zsh/zprof
+# zmodload zsh/zprof
 
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 
+typeset -U path fpath
+
 # Set PATH, MANPATH, etc., for Homebrew.
-eval "$(/opt/homebrew/bin/brew shellenv)"
+if [[ ! -s ~/.cache/homebrew/shellenv || ~/.cache/homebrew/shellenv -ot /opt/homebrew/bin/brew ]]; then
+  mkdir -p ~/.cache/homebrew
+  # brew shellenv prints nothing when PATH already starts with the Homebrew bin dirs.
+  PATH=/usr/bin:/bin /opt/homebrew/bin/brew shellenv zsh > ~/.cache/homebrew/shellenv
+fi
+source ~/.cache/homebrew/shellenv
 
 # User-specific, no sudo needed, modern XDG standard
-export PATH="$HOME/.local/bin:$PATH"
+path=(~/.local/bin $path)
 
-#
-if [ -f $DOTFILES_PATH/shell/functions ]; then
-  . $DOTFILES_PATH/shell/functions
-fi
-
-if [ -f $DOTFILES_PATH/shell/aliases ]; then
-  . $DOTFILES_PATH/shell/aliases
-fi
-
-if [ -f $DOTFILES_PATH/shell/zcompletion ]; then
-  . $DOTFILES_PATH/shell/zcompletion
-fi
+# I know they always exist
+source $DOTFILES_PATH/shell/functions
+source $DOTFILES_PATH/shell/aliases
+source $DOTFILES_PATH/shell/zcompletion
 
 if [ -f $DOTFILES_PATH/shell/secrets ]; then
   . $DOTFILES_PATH/shell/secrets
@@ -30,46 +29,59 @@ fi
 
 export EDITOR='vim'
 export BUNDLER_EDITOR="mate"
-
-export HISTSIZE=100000
 export CLICOLOR=1 # for terminal colors
-export GREP_OPTIONS='--color=auto'
 export ERL_AFLAGS="-kernel shell_history enabled"
 
+export HISTFILE="$HOME/.zsh_history"
+export HISTSIZE=50000
+export SAVEHIST=$HISTSIZE
 # Options
 # http://zsh.sourceforge.net/Doc/Release/Options.html#Options
 setopt AUTO_PUSHD # Make `cd` push the old directory onto the directory stack
 setopt APPEND_HISTORY
+setopt INC_APPEND_HISTORY_TIME
 setopt EXTENDED_HISTORY
 setopt HIST_EXPIRE_DUPS_FIRST
 setopt HIST_FIND_NO_DUPS
 setopt HIST_IGNORE_ALL_DUPS
-# setopt HIST_IGNORE_DUPS # Redundant with above?
 setopt HIST_IGNORE_SPACE
 setopt HIST_NO_STORE
 setopt HIST_SAVE_NO_DUPS
 setopt NO_AUTO_MENU
 setopt NO_MENU_COMPLETE
 setopt NO_SHARE_HISTORY
-unsetopt SHARE_HISTORY
 setopt PROMPT_SUBST
+setopt HIST_VERIFY
 
-export HISTORY_IGNORE="(history|pwd|ls|ll|la|gitx|git st|git sp|st|pull|push|git pull|prune|prunef|git ss|git br|git sl|mvim|git log|git diff|rubocop -D|rubocop -a|irb|rails c)"
+export HISTORY_IGNORE="^(history|pwd|ls|ll|la|gitx|git st|git sp|st|pull|push|git pull|prune|prunef|git ss|git br|git sl|mvim|git log|git diff|rubocop -D|rubocop -a|irb|rails c|ppg|ppg-super|claude|tcl)([[:space:]]|\$)"
+
+zshaddhistory() {
+  [[ "$1" =~ ${~HISTORY_IGNORE} ]] && return 1
+  return 0
+}
 
 PROMPT='$(__select_ps1)'
 RPROMPT="[%D{%y/%m/%f}|%@]"
 
 chpwd() {
-  __setup_directory;
+  if typeset -f __setup_directory > /dev/null; then
+    __setup_directory;
+  fi
 }
 
 # Load [McFly](https://github.com/cantino/mcfly)
 # TL;DR: an upgraded ctrl-r where history results make sense for what you're working on right now.
-eval "$(mcfly init zsh)"
 export MCFLY_FUZZY=true
 export MCFLY_RESULTS=20
 export MCFLY_RESULTS_SORT=LAST_RUN # default: RANK
-export MCFLY_HISTORY_LIMIT=10000
+export MCFLY_HISTORY_LIMIT=5000
+if [[ ! -f ~/.cache/mcfly/init.zsh || /opt/homebrew/bin/mcfly -nt ~/.cache/mcfly/init.zsh ]]; then
+  mkdir -p ~/.cache/mcfly
+  /opt/homebrew/bin/mcfly init zsh > ~/.cache/mcfly/init.zsh
+fi
+source ~/.cache/mcfly/init.zsh
 
-# Source asdf
-source /opt/homebrew/opt/asdf/libexec/asdf.sh
+########
+
+# Activate mise
+eval "$(~/.local/bin/mise activate zsh)"

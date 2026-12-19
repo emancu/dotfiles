@@ -9,10 +9,12 @@ if type brew &>/dev/null; then
   # Use `brew --prefix` if there is an error here!
   FPATH=$HOMEBREW_PREFIX/share/zsh/site-functions:$FPATH
 fi
-autoload -Uz compinit && compinit
 
-# Git & man completion script
-if [ -d $HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh ]; then
-  . $HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh \
-    $HOMEBREW_PREFIX/etc/bash_completion.d/man
-fi
+fpath=(~/.zsh/completions $fpath)
+
+autoload -Uz compinit
+# Daily: full audit + regenerate dump; otherwise source cached dump (-C).
+# The glob must expand in a real globbing context — [[ ]] skips filename
+# generation, so the qualifier dies and the -C path becomes dead code.
+# Anon fn: dump >24h old → 1 arg → $# true → compinit; else compinit -C.
+() { (( $# )) && compinit || compinit -C } ${HOME}/.zcompdump(N.mh+24)

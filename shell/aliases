@@ -6,6 +6,7 @@ alias ..="cd .."
 alias ...="cd ../.."
 alias huge_files="find ~ -type f -size +100000k -exec ls -lh {} \;"
 alias wget="curl -O"
+alias grep="grep --color=auto"
 alias grni="grep -rniI --exclude-dir={.git,node_modules,public,elm-stuff,vendor}"
 alias gg="git grep -niI"
 alias irb="pry"
@@ -26,6 +27,7 @@ alias xtt="iex -S mix test --trace"
 
 alias tf="terragrunt"
 alias h="houston"
+
 # redis
 alias redis_start="redis-server /usr/local/etc/redis.conf"
 
@@ -40,14 +42,18 @@ alias push="git push -u origin --force-with-lease"
 alias st="git status -s"
 alias oo="__git_stash_show"
 alias prune="git fetch --prune; __git_list_stale_branches"
-alias prunef="__git_list_stale_branches | xargs git branch -D"
+alias prunef="__git_prune_stale_branches"
 alias track="__git_track_branch"
 ### End of Aliases for developer ###
 
 ### Aliases by project ###
 
+alias dotf="cd ~/.config/dotfiles"
+
 ## Projects ##
-FRESHA_HOME="~/fresha"
+FRESHA_HOME="~/Code/fresha"
+alias fa="cd $FRESHA_HOME/architecture"
+alias cl="cd ~/Code/claude-projects"
 alias hs="cd $FRESHA_HOME/houston"
 alias fs="cd $FRESHA_HOME/app-shedul"
 alias fum="cd $FRESHA_HOME/app-shedul-umbrella/"
