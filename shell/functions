@@ -4,14 +4,6 @@ __setup_directory(){
   [ -e .setup ] && source ./.setup
 };
 
-if [ ${ZSH_VERSION} ]; then
-  alias __set_git_ps1='echo "%F{red}[`__git_branch`]%F{cyan}@%1~\$%f "'
-  alias __set_normal_ps1='echo "%F{cyan}%n@eprof:%1~\$%f "'
-elif [ ${BASH_VERSION} ]; then
-  alias __set_git_ps1='export PS1="\[$(tput setaf 1)\][$(__git_branch)]\[$(tput setaf 6)\]@\W\$ \[$(tput sgr0)\]"'
-  alias __set_normal_ps1='PS1="\[$(tput setaf 6)\]\u@\h:\W\$ \[$(tput sgr0)\]"'
-fi
-
 __git_stash_show(){
   git stash show stash@{$1} -p
 };
@@ -30,11 +22,35 @@ __git_track_branch(){
 };
 
 __git_list_stale_branches(){
-  git branch -vv | grep 'origin/.*: gone]' | awk '{print $1}'
+  git for-each-ref --format='%(refname:short) %(upstream:track)' refs/heads |
+    awk '$2 == "[gone]" {print $1}'
+};
+
+__git_prune_stale_branches(){
+  git worktree prune
+  git for-each-ref --format='%(refname:short) %(upstream:track) %(worktreepath)' refs/heads |
+    awk '$2 == "[gone]" {print $1, $3}' |
+    while read -r branch wt; do
+      [ -n "$wt" ] && git worktree remove "$wt"
+      git branch -D "$branch"
+    done
 };
 
 __select_ps1(){
-  [ -n "`__git_branch`" ] && __set_git_ps1 || __set_normal_ps1
+  local branch="$(__git_branch)"
+  if [ ${ZSH_VERSION} ]; then
+    if [ -n "$branch" ]; then
+      echo "%F{red}[$branch]%F{cyan}@%1~\$%f "
+    else
+      echo "%F{cyan}%n@eprof:%1~\$%f "
+    fi
+  elif [ ${BASH_VERSION} ]; then
+    if [ -n "$branch" ]; then
+      export PS1="\[$(tput setaf 1)\][$branch]\[$(tput setaf 6)\]@\W\$ \[$(tput sgr0)\]"
+    else
+      PS1="\[$(tput setaf 6)\]\u@\h:\W\$ \[$(tput sgr0)\]"
+    fi
+  fi
 };
 
 # Search files like `git grep`.
@@ -124,7 +140,7 @@ ncl(){
 };
 
 tcl(){
-  newprj="/tmp/claude-projects/$1"
+  newprj="$HOME/Code/claude-projects/tmp/$(date +%Y%m%d%H%M%S)-$(LC_ALL=C tr -dc 0-9 </dev/urandom | head -c 8)-$1"
   echo "Creating new TEMP project '$newprj'.."
 
   mkdir -p "$newprj"
